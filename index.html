@@ -35,7 +35,8 @@ header{background:var(--pink);color:#fff;padding:22px 0 20px}header h1{font-size
 .row.now{background:var(--tint);margin:0 -16px;padding:14px 16px}
 .row time{font-weight:600;line-height:1.35}.row time span{display:block;color:var(--soft);font-weight:400;font-size:15px}
 .row .t{border:0;padding:0;text-align:start;min-height:44px;border-radius:4px}.t b{display:block;font:700 21px/1.2 "Baloo Da 2",sans-serif}.t span{display:block}
-.done b{text-decoration:line-through;text-decoration-thickness:2px}
+.tm{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.tm b{font-size:19px;font-variant-numeric:tabular-nums}
+.done .t b{text-decoration:line-through;text-decoration-thickness:2px}
 .empty{padding:28px 0;border-top:1.5px solid var(--line)}.empty p{margin:6px 0 14px}
 .day{border-top:1.5px solid var(--line);padding:12px 0}.day h3{font-size:19px;margin-bottom:4px}
 .day div{display:grid;grid-template-columns:20px 62px minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
@@ -137,8 +138,15 @@ function plan(d){ // whole week from Monday so subjects share time fairly
         const T=W[n].tp||S[n]?.[3],[b,e]=T?T[(wk*3+cnt[n]-1)%T.length].split('|'):[];
         it={sub:n,txt:(b?b+' · ':'')+goal(n,m),te:(b?(e||b)+' · ':'')+goal(n,m,1),ex:W[n].ex}}
       if(o.sub)it={sub:o.sub,txt:o.txt||'',te:o.te||'',ex:o.sub===it.sub?it.ex:(W[o.sub]?.ex||[])};
-      out[day].items.push({...it,x,done:!!o.done,own:!!o.own})}}
+      out[day].items.push({...it,x,done:!!o.done,own:!!o.own,o})}}
   return out}
+// ---------- timer: a saved item may also hold sec (seconds already timed), run (start time in ms while running) and min (slot length)
+const secs=o=>Math.min((o.sec||0)+(o.run?Math.max(0,Date.now()-o.run)/1000:0),(o.min||60)*60);
+const held=o=>{const{run,...r}=o;return run?{...r,sec:Math.round(secs(o))}:r}; // the same item with its timer stopped
+const timeOf=o=>Object.fromEntries(['sec','run','min'].filter(k=>o[k]).map(k=>[k,o[k]]));
+const running=()=>Object.entries(A.days).flatMap(([d,v])=>Object.entries(v.items||{}).filter(([,o])=>o.run).map(([i,o])=>({d,i,o})));
+const left=o=>{const s=Math.ceil((o.min||60)*60-secs(o));return bn(pad(Math.floor(s/60))+':'+pad(s%60))};
+const dur=s=>{const m=Math.round(s/60),h=Math.floor(m/60),r=m%60;return[h?L(bn(h)+' ঘণ্টা',h+'h'):'',r||!h?L(bn(r)+' মিনিট',r+'m'):''].filter(Boolean).join(' ')};
 const tx=i=>L(i.txt,i.te||i.txt), exn=a=>a.map(i=>A.exams[i]).filter(Boolean).map(nm).join(', ');
 // ---------- links
 const okUrl=u=>/^https:\/\/[^\s"'<>]+$/i.test(u||''), isPdf=u=>/\.pdf|drive\.google\.com\/file/i.test(u);
@@ -153,13 +161,18 @@ function head(){const t=today(),n=exams().filter(e=>e.date&&e.date>=t).sort((a,b
   $('subs').innerHTML=Object.keys(S).map(s=>`<option value="${esc(sn(s))}">`).join('');
   $('cd').innerHTML=n?(k=>`<b>${k?bn(k):L('আজ','Today')}</b><span>${k?L('দিন বাকি',k===1?'day left':'days left'):L('পরীক্ষা','is the exam')}<strong>${esc(nm(n))}</strong>${nice(n.date)}, ${dow(n.date)}</span>`)(diff(t,n.date)):`<span><strong>${exams().length?L('সামনে কোনো পরীক্ষার তারিখ দেওয়া নেই','No upcoming exam date set'):ready?L('প্রথম পরীক্ষাটা যোগ করো','Add your first exam'):L('লোড হচ্ছে…','Loading…')}</strong></span>`}
 const newBtn=()=>`<button class="main" data-a="new">${L('নতুন পরীক্ষা','New exam')}</button>`, of=(a,b)=>L(`${bn(a)}টার মধ্যে ${bn(b)}টা শেষ`,`${b} of ${a} done`);
+function timer(i,d){const o=i.o,at=`data-d="${d}" data-i="${esc(i.x.id)}"`;
+  if(i.done)return o.sec>=60?`<div class="tm s">${L('টাইমারে','Timed:')} ${dur(o.sec)}</div>`:'';
+  return `<div class="tm">${o.run?`<button data-a="pause" ${at}>${L('থামাও','Pause')}</button>`:`<button data-a="start" ${at} aria-label="${esc(sn(i.sub))}: ${L('টাইমার শুরু','start timer')}">${o.sec?L('আবার শুরু','Resume'):L('শুরু','Start')}</button>`}${o.run||o.sec?`<span><b${o.run?' id="tick"':''}>${left(o)}</b> ${L('বাকি','left')}</span>`:''}</div>`}
 const V={
 today(){const t=today(),p=plan(t)[t],now=new Date(),nw=now.getHours()*60+now.getMinutes(),dn=p.items.filter(i=>i.done).length;
   const h=`<div class="top"><div><h2>${dow(t)}, ${nice(t)}</h2>${p.items.length?`<p class="s">${of(p.items.length,dn)}</p>`:''}</div>${newBtn()}</div>`;
   if(p.ex.length)return h+`<div class="empty"><h3>${L('আজ','Today:')} ${esc(p.ex.map(nm).join(', '))}</h3><p>${L('আজ নতুন কিছু পড়ার দরকার নেই। অ্যাডমিট কার্ড, ফটো আইডি আর কলম সঙ্গে নাও, হাতে সময় রেখে বেরোও।','Nothing new to study today. Take your admit card, photo ID and pens, and leave early.')}</p></div>`;
   if(!exams().length)return h+`<div class="empty"><h3>${L('কোন পরীক্ষা দিচ্ছ?','Which exam are you taking?')}</h3><p>${L('পরীক্ষার নাম, তারিখ আর বিষয় দিলেই প্রতিদিনের রুটিন তৈরি হয়ে যাবে।','Give its name, date and subjects, and your daily routine is made for you.')}</p></div>`;
   const nx=exams().filter(e=>e.date>=t&&e.links?.length).sort((a,b)=>a.date<b.date?-1:1)[0];
-  return h+(p.items.map(i=>{const a=mins(i.x.s),on=nw>=a&&nw<a+len(i.x);return `<div class="row${on?' now':''}${i.done?' done':''}"><time>${from(i.x.s)}<span>${L(clock(i.x.e)+' পর্যন্ত','to '+clock(i.x.e))}</span></time><button class="t" data-a="slot" data-d="${t}" data-i="${esc(i.x.id)}"><b>${esc(sn(i.sub))}</b><span>${esc(tx(i))}</span><span class="s">${on?L('এখন চলছে','Now'):esc(exn(i.ex))}</span></button><button class="bub" aria-pressed="${i.done}" aria-label="${esc(sn(i.sub))} ${L('শেষ','done')}" data-a="done" data-d="${t}" data-i="${esc(i.x.id)}">${i.done?'✓':''}</button></div>`}).join('')||`<div class="empty"><p>${L('আজ কোনো পড়ার সময় রাখা নেই। "সময়" পাতায় গিয়ে যোগ করো।','No study time set for today. Add one under Times.')}</p></div>`)+`<p class="s" style="padding:14px 0;border-top:1.5px solid var(--line)">${L('শেষ হলে গোল ঘরটা ভরাট করো। বিষয় বা টার্গেট বদলাতে লেখার উপর চাপ দাও।','Fill the bubble when done. Tap the text to change the subject or target.')}</p>`+(nx?`<h3>${esc(nm(nx))}</h3>`+links(nx,true):'')},
+  const row=(i,t,old)=>{const a=mins(i.x.s),on=!old&&nw>=a&&nw<a+len(i.x);return `<div class="row${on?' now':''}${i.done?' done':''}"><time>${from(i.x.s)}<span>${L(clock(i.x.e)+' পর্যন্ত','to '+clock(i.x.e))}</span></time><button class="t" data-a="slot" data-d="${t}" data-i="${esc(i.x.id)}"><b>${esc(sn(i.sub))}</b><span>${esc(tx(i))}</span><span class="s">${on?L('এখন চলছে','Now'):esc(exn(i.ex))}</span></button><button class="bub" aria-pressed="${i.done}" aria-label="${esc(sn(i.sub))} ${L('শেষ','done')}" data-a="done" data-d="${t}" data-i="${esc(i.x.id)}">${i.done?'✓':''}</button>${timer(i,t)}</div>`};
+  const late=running().filter(r=>r.d!==t).map(r=>[plan(r.d)[r.d].items.find(i=>i.x.id===r.i),r.d]).filter(r=>r[0]); // started before midnight
+  return h+late.map(([i,d])=>row(i,d,1)).join('')+(p.items.map(i=>row(i,t)).join('')||`<div class="empty"><p>${L('আজ কোনো পড়ার সময় রাখা নেই। "সময়" পাতায় গিয়ে যোগ করো।','No study time set for today. Add one under Times.')}</p></div>`)+`<p class="s" style="padding:14px 0;border-top:1.5px solid var(--line)">${L('টাইমার শেষ হলে গোল ঘরটা নিজেই ভরাট হয়, চাইলে নিজেও করতে পারো। বিষয় বা টার্গেট বদলাতে লেখার উপর চাপ দাও।','The bubble fills itself when the timer ends, or fill it yourself. Tap the text to change the subject or target.')}</p>`+(nx?`<h3>${esc(nm(nx))}</h3>`+links(nx,true):'')},
 week(){const t=today(),off=V.off||0,p=plan(add(t,off*7)),all=Object.values(p).flatMap(x=>x.items),T=L('এই সপ্তাহ','This week'),N=L('পরের সপ্তাহ','Next week');
   return `<div class="top"><div><h2>${off?N:T}</h2><p class="s">${of(all.length,all.filter(i=>i.done).length)}</p></div><button data-a="off">${off?T:N}</button></div>`+Object.entries(p).map(([d,x])=>`<div class="day"><h3>${dow(d)}, ${nice(d)}${d===t?L(' (আজ)',' (today)'):''}</h3>${x.ex.length?`<b>${L('পরীক্ষা','Exam')}: ${esc(x.ex.map(nm).join(', '))}</b>`:x.items.map(i=>`<div><i class="${i.done?'f':''}"></i><span class="s">${clock(i.x.s)}${L('',ampm(i.x.s))}</span><span>${esc(sn(i.sub))}</span></div>`).join('')||`<span class="s">${L('ফাঁকা','Free')}</span>`}</div>`).join('')},
 exams(){const t=today(),l=exams().sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),W=weights(t),sum=Object.values(W).reduce((a,x)=>a+x.w,0),mx=Math.max(...Object.values(W).map(y=>y.w));
@@ -174,14 +187,18 @@ function note(t){$('msg').hidden=!t;$('msg').firstElementChild.textContent=t||''
 let tt;function toast(t,undo){clearTimeout(tt);const o=$('toast');o.hidden=false;o.innerHTML='<span></span>';o.firstChild.textContent=t;if(undo){const b=document.createElement('button');b.textContent=L('ফেরাও','Undo');b.onclick=()=>{undo();o.hidden=true};o.append(b)}tt=setTimeout(()=>o.hidden=true,5000)}
 const can=()=>ready||(toast(L('আগের তথ্য লোড হচ্ছে, একটু পরে আবার চাপ দাও।','Still loading your saved data, try again in a moment.')),false);
 const setSlots=l=>{A.slots=l;save('config/main',{slots:l})};
-const setItem=(d,id,o)=>{const items={...(A.days[d]?.items||{})};if(o)items[id]=o;else delete items[id];A.days[d]={items};save('days/'+d,{items});draw()};
+const item=(d,id)=>A.days[d]?.items?.[id]||{};
+const put=(d,id,o)=>{const items={...(A.days[d]?.items||{})};if(o)items[id]=o;else delete items[id];A.days[d]={items};save('days/'+d,{items})};
+const setItem=(d,id,o)=>{put(d,id,o);draw()};
+const typing=()=>{const f=document.activeElement;return tab==='time'&&f?.closest?.('.slot')&&f.matches('input,select')};
+function tick(){if(!ready)return;for(const{d,i,o}of running()){if(secs(o)>=(o.min||60)*60){put(d,i,{...held(o),done:true});if(!typing())draw();toast(L(`সময় শেষ, ${o.sub} হয়ে গেছে।`,`Time is up, ${sn(o.sub)} is done.`))}else if($('tick'))$('tick').textContent=left(o)}}
 // ---------- forms
 const subRow=(x,i)=>`<div class="sub"><input id="sn${i}" list="subs" aria-label="${L('বিষয়','Subject')}" placeholder="${L('বিষয়','Subject')}" value="${esc(x.v??sn(x.n))}" data-s="${i}" data-f="v"><input id="sm${i}" type="number" min="1" inputmode="numeric" aria-label="${L('নম্বর','Marks')}" value="${esc(x.m)}" data-s="${i}" data-f="m"><button data-a="sx" data-n="${i}" aria-label="${L('বাদ দাও','Remove')}">×</button></div>`;
 const aiBox=f=>ai===null?`<div class="ai"><h3>${L('AI দিয়ে ভরাট','Fill with AI')}</h3><p class="s">${L('এখানে AI চলছে না। Claude-এ সাইন ইন করে অ্যাপটা খোলো, অথবা নিচে নিজে লেখো।','AI is not available here. Open this while signed in to Claude, or fill in the form yourself.')}</p></div>`:
  `<div class="ai"><h3>${L('AI দিয়ে ভরাট','Fill with AI')}</h3><p class="s">${L('নাম লেখো, বিজ্ঞপ্তি থাকলে দাও। AI নেট খুঁজে বিষয়, টপিক আর পুরনো প্রশ্ন বের করবে।','Type the name and add the notice if you have it. AI searches the web for subjects, topics and past papers.')}</p><label>${L('পরীক্ষার নাম','Exam name')}<input id="aname" data-f="name" value="${esc(f.name)}"></label><label>${L('বিজ্ঞপ্তির লেখা (থাকলে)','Notice text (optional)')}<textarea id="anot" data-f="notice">${esc(f.notice||'')}</textarea></label><label>${L('বিজ্ঞপ্তির PDF বা ছবি (থাকলে)','Notice PDF or photo (optional)')}<input id="afile" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>${files.length?`<p class="s">${esc(files.map(x=>x.name).join(', '))}</p>`:''}<p class="s">${L('শুধু বিজ্ঞপ্তি দাও, নিজের অ্যাডমিট কার্ড বা ফর্ম নয়।','Add only the notice, not your admit card or application form.')}</p><div class="acts">${ctl?`<button data-a="stop">${L('থামাও','Stop')}</button>`:`<button class="main" data-a="ask">${L('AI দিয়ে খোঁজো','Search with AI')}</button>`}</div><p class="busy" id="busy" role="status">${esc(f.busy||'')}</p></div>`;
 function openForm(){const f=form,o=$('dlg');if(!f)return;const y=o.scrollTop;
  if(f.t==='exam')o.innerHTML=`<h2>${f.id?L('পরীক্ষা বদলাও','Edit exam'):L('নতুন পরীক্ষা','New exam')}</h2>${aiBox(f)}<div id="found">${f.sum?`<h3>${L('AI যা পেয়েছে','What AI found')}</h3><p class="sum">${esc(L(f.sum,f.sume||f.sum))}</p>`:''}${f.links?.length?links(f,true):''}</div>${f.id?'':`<label>${L('অথবা তালিকা থেকে বাছো','Or pick from the list')}<select id="fp"><option value="">${L('নিজে লিখব','I will type it')}</option>${Object.keys(P).map(n=>`<option${n===f.pre?' selected':''}>${n}</option>`).join('')}</select></label>`}${ai===null?`<label>${L('পরীক্ষার নাম','Exam name')}<input id="aname" data-f="name" value="${esc(f.name)}"></label>`:''}<label>${L('পরীক্ষার তারিখ (না জানলে ফাঁকা রাখো)','Exam date (leave empty if not known)')}<input id="fdate" type="date" data-f="date" value="${esc(f.date)}"></label><label>${L('গুরুত্ব','Priority')}<select id="fpr" data-f="pr">${[[1,L('কম','Low')],[2,L('মাঝারি','Medium')],[3,L('বেশি','High')]].map(([v,n])=>`<option value="${v}"${v==f.pr?' selected':''}>${n}</option>`).join('')}</select></label><b>${L('বিষয় ও নম্বর','Subjects and marks')}</b><p class="s">${L('নম্বর বেশি হলে সময়ও বেশি। বিজ্ঞপ্তির সঙ্গে একবার মিলিয়ে নাও।','More marks means more study time. Check these against the notice.')}</p>${f.subs.map(subRow).join('')}<button data-a="sa">${L('বিষয় যোগ করো','Add subject')}</button><label>${L('নোট','Note')}<input id="fnote" data-f="note" value="${esc(f.note)}"></label><p id="err" role="alert"></p><div class="acts"><button class="main" data-a="saveexam">${L('সেভ করে রুটিন সাজাও','Save and rebuild routine')}</button><button data-a="close">${L('বাতিল','Cancel')}</button>${f.id?`<button data-a="delexam">${L('পরীক্ষাটা মুছো','Delete exam')}</button>`:''}</div>`;
- else o.innerHTML=`<h2>${L('এই সময়ের পড়া','This study slot')}</h2><label>${L('বিষয়','Subject')}<input id="fsub" list="subs" data-f="sub" value="${esc(f.sub)}"></label><label>${L('কী পড়বে, কতটা','What and how much')}<input id="ftxt" data-f="txt" value="${esc(f.txt)}"></label><div class="acts"><button class="main" data-a="saveslot">${L('সেভ করো','Save')}</button><button data-a="close">${L('বাতিল','Cancel')}</button>${f.own?`<button data-a="auto">${L('আগের মতো অটো','Back to automatic')}</button>`:''}</div>`;
+ else o.innerHTML=`<h2>${L('এই সময়ের পড়া','This study slot')}</h2><label>${L('বিষয়','Subject')}<input id="fsub" list="subs" data-f="sub" value="${esc(f.sub)}"></label><label>${L('কী পড়বে, কতটা','What and how much')}<input id="ftxt" data-f="txt" value="${esc(f.txt)}"></label><div class="acts"><button class="main" data-a="saveslot">${L('সেভ করো','Save')}</button><button data-a="close">${L('বাতিল','Cancel')}</button>${f.sec?`<button data-a="notime">${L('টাইমারের সময় মুছো','Clear timed minutes')}</button>`:''}${f.own?`<button data-a="auto">${L('আগের মতো অটো','Back to automatic')}</button>`:''}</div>`;
  if(!o.open)o.showModal();o.scrollTop=y}
 const shut=()=>{ctl?.abort();ctl=null;files=[];form=null;if($('dlg').open)$('dlg').close()};
 $('dlg').addEventListener('close',()=>{ctl?.abort();ctl=null;files=[];form=null});
@@ -236,6 +253,7 @@ Reply with ONLY one JSON object:
     ctl=null;f.busy=(web?'':L('নেট সার্চ এখানে চলেনি, তাই পুরনো প্রশ্নের লিঙ্ক নেই। ','Web search was not available here, so there are no paper links. '))+L('পাওয়া গেছে। নিচে মিলিয়ে নিয়ে সেভ করো।','Found. Check the details below, then save.');openForm();$('found').scrollIntoView({block:'start'})
   }catch(e){if(!mine())return;ctl=null;f.busy=e?.code==='cancelled'?'':why(e);openForm()}}
 // ---------- actions
+const pin=(d,id)=>{const x=plan(d)[d].items.find(y=>y.x.id===id);return{sub:x.sub,txt:x.txt,te:x.te||'',own:x.own,min:len(x.x)}}; // fixes today's subject so later plan changes do not move it
 const act={
  new(){files=[];form={t:'exam',name:'',date:'',pr:2,note:'',subs:[{n:'',m:25}],links:[]};openForm()},
  edit(b){const e=A.exams[b.dataset.i];files=[];form={t:'exam',...e,name:nm(e),name0:nm(e),bnm:e.name,date:e.date||'',note:e.note||'',links:e.links||[],subs:e.subs.map(x=>({...x}))};openForm()},
@@ -247,17 +265,22 @@ const act={
   const id=f.id||'e'+Date.now().toString(36),same=f.name===f.name0,e={id,name:same?(f.bnm||f.name):f.name.trim(),nen:same?f.nen||'':'',date:f.date||'',pr:+f.pr,note:f.note.trim(),subs,links:f.links||[],sum:f.sum||'',sume:f.sume||'',off:f.off||''};
   A.exams[id]=e;save('exams/'+id,e);shut();draw();toast(L('সেভ হল, রুটিন নতুন করে সাজানো হয়েছে।','Saved. Your routine has been rebuilt.'))},
  delexam(){if(!can())return;const e=A.exams[form.id];delete A.exams[e.id];save('exams/'+e.id,null);shut();draw();toast(L(nm(e)+' মুছে গেছে।',nm(e)+' deleted.'),()=>{A.exams[e.id]=e;save('exams/'+e.id,e);draw()})},
- slot(b){const i=plan(b.dataset.d)[b.dataset.d].items.find(i=>i.x.id===b.dataset.i);form={t:'slot',d:b.dataset.d,i:b.dataset.i,sub:sn(i.sub),txt:tx(i),done:i.done,own:i.own};openForm()},
- saveslot(){if(!can()||!form.sub.trim())return;const f=form;shut();setItem(f.d,f.i,{sub:canon(f.sub),txt:f.txt.trim(),done:f.done,own:true})},
- auto(){if(!can())return;const f=form;shut();setItem(f.d,f.i,null)},
- done(b){if(!can())return;const{d,i}=b.dataset,x=plan(d)[d].items.find(y=>y.x.id===i),o={sub:x.sub,txt:x.txt,te:x.te||'',own:x.own};setItem(d,i,!x.done?{...o,done:true}:x.own?{...o,done:false}:null)},
+ slot(b){const i=plan(b.dataset.d)[b.dataset.d].items.find(i=>i.x.id===b.dataset.i);form={t:'slot',d:b.dataset.d,i:b.dataset.i,sub:sn(i.sub),txt:tx(i),own:i.own,sec:!!(i.o.sec||i.o.run)};openForm()},
+ saveslot(){if(!can()||!form.sub.trim())return;const f=form,o=item(f.d,f.i);shut();setItem(f.d,f.i,{sub:canon(f.sub),txt:f.txt.trim(),done:!!o.done,own:true,...timeOf(o)})},
+ auto(){if(!can())return;const f=form,o=item(f.d,f.i),t=timeOf(o);shut();put(f.d,f.i,null);if(t.sec||t.run)put(f.d,f.i,{...pin(f.d,f.i),done:!!o.done,...t});draw()},
+ notime(){if(!can())return;const f=form,{sec,run,...o}=item(f.d,f.i);shut();setItem(f.d,f.i,o.done||o.own?o:null)},
+ start(b){if(!can())return;const{d,i}=b.dataset,p=pin(d,i);for(const r of running())put(r.d,r.i,held(r.o));setItem(d,i,{...p,done:false,sec:item(d,i).sec||0,run:Date.now()})},
+ pause(b){if(!can())return;const{d,i}=b.dataset;setItem(d,i,held(item(d,i)))},
+ done(b){if(!can())return;const{d,i}=b.dataset,o=item(d,i),p=pin(d,i),t=held(timeOf(o)),part=t.sec&&t.sec<(o.min||60)*60;
+  setItem(d,i,!o.done?{...p,...t,done:true}:part?{...p,...t,done:false}:p.own?{...p,done:false}:null)},
  off(){V.off=V.off?0:1;draw()},
  day(b){if(!can())return;const id=b.closest('.slot').dataset.i,n=+b.dataset.n;setSlots(slots().map(x=>x.id===id?{...x,d:x.d.includes(n)?x.d.filter(y=>y!==n):[...x.d,n]}:x));draw()},
- rm(b){if(!can())return;const o=slots(),id=b.closest('.slot').dataset.i;setSlots(o.filter(x=>x.id!==id));draw();toast(L('সময়টা মুছে গেছে।','Time removed.'),()=>{setSlots(o);draw()})},
+ rm(b){if(!can())return;const o=slots(),id=b.closest('.slot').dataset.i;for(const r of running())if(r.i===id)put(r.d,r.i,held(r.o));setSlots(o.filter(x=>x.id!==id));draw();toast(L('সময়টা মুছে গেছে।','Time removed.'),()=>{setSlots(o);draw()})},
  addslot(){if(!can())return;setSlots([...slots(),{id:'t'+Date.now().toString(36),s:'16:00',e:'17:00',k:'study',d:all7}]);draw()}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lang'){lang=lang==='en'?'bn':'en';try{localStorage.setItem('routine-lang',lang)}catch{}note('');draw()}else if(b.dataset.tab){tab=b.dataset.tab;draw();scrollTo(0,0)}else act[b.dataset.a]?.(b)});
 $('v').addEventListener('change',e=>{const x=e.target,b=x.closest('.slot');if(!b||!x.value||!can())return;setSlots(slots().map(y=>y.id===b.dataset.i?{...y,[x.dataset.f]:x.value}:y))});
 let last=today();setInterval(()=>{if(tab==='today'&&!form||today()!==last){last=today();draw()}},60000);
+setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 // ---------- start
 const boot=d=>{if(d?.tab&&V[d.tab])tab=d.tab;draw();if(d?.form){form={...d.form,busy:''};openForm()}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab,form}));hot?.ready?hot.ready(boot):boot(hot?.data);
@@ -269,7 +292,7 @@ const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab,form}));hot?.ready?hot.re
  try{db=await window.claude?.use?.('db')||null}catch{db=null}
  if(!db){clearTimeout(slow);ready=true;note(L('এখন তথ্য শুধু এই ব্রাউজারে থাকছে। সব জায়গায় পেতে Claude-এ সাইন ইন করে খোলো।','Your data is kept only in this browser for now. Open this signed in to Claude to have it everywhere.'));draw();return}
  const got={},fresh=(k,s)=>{if(!s.metadata?.fromCache)got[k]=1;if(got.e&&got.d&&got.c&&!ready){ready=true;clearTimeout(slow);note('')}
-   keep();const f=document.activeElement;if(!(tab==='time'&&f?.closest?.('.slot')&&f.matches('input,select')))draw()};
+   keep();if(!typing())draw()};
  const bad=()=>{clearTimeout(slow);note(L('তথ্য লোড হয়নি। পাতাটা আবার খোলো।','Your data did not load. Reopen the page.'))};
  const map=s=>Object.fromEntries(s.docs.map(x=>[x.id,JSON.parse(JSON.stringify(x.data()))]));
  db.collection('exams').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;const m=map(s);for(const i in m){m[i].id=i;m[i].subs=Array.isArray(m[i].subs)?m[i].subs:[];m[i].links=Array.isArray(m[i].links)?m[i].links:[]}A.exams=m;fresh('e',s)},bad);
