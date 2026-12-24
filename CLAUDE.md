@@ -17,6 +17,7 @@ The user writes in Bengali, often in Latin letters. Reply in the same way, brief
 - `weights(d)` and `plan(d)`: the scheduler. It plans a whole week from Monday, so results are the same each time it is drawn.
 - `V`: the four views; `today` is the calendar with the picked day (`V.sel`, empty means today) under it, built from `calendar()` and `row()`. `act`: button actions, matched by `data-a`.
 - `tick()`: runs each second and finishes a timer that has reached the slot length. `studied()`, `hours()`, `streak()`: the Progress numbers.
+- `gExam()`, `gSlot()`: Google Calendar event links. No API or sign-in, so nothing is synced.
 - `ask()`: the AI flow. `readPdf()`: PDF text through pdf.js, with page images for scanned files.
 - `L(bn, en)`: every visible string goes through this. Add both languages.
 
@@ -41,4 +42,4 @@ Keep these fields working for data that is already saved.
 
 - The AI search was tested with sample answers only, not with a live search.
 - Preset marks are approximate and need checking against each notice.
-- No reminders or notifications, so the timer makes no sound when it ends.
+- No reminders of its own (Google Calendar links cover that), so the timer makes no sound when it ends.
