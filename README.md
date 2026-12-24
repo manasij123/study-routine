@@ -11,6 +11,7 @@ The whole app is one file, `index.html`. There is no build step.
 - **Exams**: name, date, priority, subjects with marks, notes, and links to past papers.
 - **Times**: the study slots, the days each one runs, and its type (study, revision or mock test).
 - **Fill with AI**: from an exam name, pasted notice, PDF or photo, it searches the web for the pattern, syllabus, date and past papers, then fills in the form for you to check.
+- **Google Calendar**: a link on each upcoming exam and study time opens a filled-in event to save there; study times repeat. It is one way: later changes here do not reach Google Calendar.
 - **Language**: one button switches between Bengali and English.
 
 ## How time is divided
