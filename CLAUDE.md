@@ -15,7 +15,7 @@ The user writes in Bengali, often in Latin letters. Reply in the same way, brief
 - `S`: known subjects. The key is the Bengali name and is also the saved id, so do not rename keys. Values: English name, amount per hour, unit, topics. `"bn|en"` holds both languages.
 - `P`: preset exams with approximate marks.
 - `weights(d)` and `plan(d)`: the scheduler. It plans a whole week from Monday, so results are the same each time it is drawn.
-- `V`: the five views. `act`: button actions, matched by `data-a`.
+- `V`: the four views; `today` is the calendar with the picked day (`V.sel`, empty means today) under it, built from `calendar()` and `row()`. `act`: button actions, matched by `data-a`.
 - `tick()`: runs each second and finishes a timer that has reached the slot length. `studied()`, `hours()`, `streak()`: the Progress numbers.
 - `ask()`: the AI flow. `readPdf()`: PDF text through pdf.js, with page images for scanned files.
 - `L(bn, en)`: every visible string goes through this. Add both languages.
@@ -26,7 +26,7 @@ The user writes in Bengali, often in Latin letters. Reply in the same way, brief
 - `days/{YYYY-MM-DD}`: `items` {slotId: {`sub`, `txt`, `te`, `done`, `own`, `sec?`, `run?`, `min?`}}. `sec`: seconds timed before the current run, `run`: start time in ms, only while running, `min`: slot length in minutes. Items saved before the timer have none of the three
 - `mocks/{id}`: `exam` (exam id or empty), `name`, `nen`, `date`, `got` (can be a decimal or negative), `total`, `note`
 - `config/main`: `slots` [{`id`, `s`, `e`, `k` (study, rev, mock), `d` (weekdays, 0 is Sunday)}]
-- `localStorage`: `routine` (copy of the above), `routine-lang`
+- `localStorage`: `routine` (copy of the above), `routine-lang`, `routine-cal` (`month` or `week`)
 
 Keep these fields working for data that is already saved.
 

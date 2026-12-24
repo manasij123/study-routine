@@ -6,9 +6,8 @@ The whole app is one file, `index.html`. There is no build step.
 
 ## What it does
 
-- **Today**: the day's slots with subject, topic and target. Fill the bubble when a slot is done, or tap the text to change it. Each slot has a timer: start, pause, and the bubble fills itself when the slot's time is up.
+- **Calendar**: a month (or one week) with today always highlighted. Tap any date, past or future, to see its routine below: the day's slots with subject, topic and target. Fill the bubble when a slot is done, or tap the text to change it. Each slot has a timer: start, pause, and the bubble fills itself when the slot's time is up.
 - **Progress**: days studied in a row, hours per subject this week and last week, and mock test scores compared with the one before.
-- **Week**: this week and next week.
 - **Exams**: name, date, priority, subjects with marks, notes, and links to past papers.
 - **Times**: the study slots, the days each one runs, and its type (study, revision or mock test).
 - **Fill with AI**: from an exam name, pasted notice, PDF or photo, it searches the web for the pattern, syllabus, date and past papers, then fills in the form for you to check.

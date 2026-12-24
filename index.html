@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8">
 <title>আমার পড়ার রুটিন</title>
-<meta name="claude:search" content="A study routine planner in Bengali and English for government job exams. You add each exam with its date and subjects, or give its name or notice and AI searches the web for the syllabus and past papers; the app divides your daily study slots between subjects, giving nearer exams more time. Daily list with a timer for each slot, week view, progress page with streak, weekly hours and mock test scores, exam list and time settings, styled like a pink OMR answer sheet with bubbles to fill. Also called a study timetable or exam planner.">
+<meta name="claude:search" content="A study routine planner in Bengali and English for government job exams. You add each exam with its date and subjects, or give its name or notice and AI searches the web for the syllabus and past papers; the app divides your daily study slots between subjects, giving nearer exams more time. Month calendar with today highlighted; tapping any date shows that day's routine, with a timer for each slot today. Progress page with streak, weekly hours and mock test scores, exam list and time settings, styled like a pink OMR answer sheet with bubbles to fill. Also called a study timetable or exam planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600&display=swap">
 <style>
@@ -38,9 +38,12 @@ header{background:var(--pink);color:#fff;padding:22px 0 20px}header h1{font-size
 .tm{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.tm b{font-size:19px;font-variant-numeric:tabular-nums}
 .done .t b{text-decoration:line-through;text-decoration-thickness:2px}
 .empty{padding:28px 0;border-top:1.5px solid var(--line)}.empty p{margin:6px 0 14px}
-.day{border-top:1.5px solid var(--line);padding:12px 0}.day h3{font-size:19px;margin-bottom:4px}
-.day div{display:grid;grid-template-columns:20px 62px minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
-.day i{width:17px;height:17px;border-radius:50%;border:2px solid var(--pink)}.day i.f{background:var(--pen);border-color:var(--pen)}
+.cal{margin-bottom:22px}.cb,.cf{display:flex;align-items:center;gap:8px}.cb h3{flex:1;text-align:center;font-size:23px}.cb button{width:44px;padding:0;font-size:24px;line-height:1}.cf{margin-top:8px}.cf .s{flex:1}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px;text-align:center}
+.dc{border:0;padding:3px 0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px}.dc b{font:600 19px/1.2 "Baloo Da 2","Hind Siliguri",sans-serif}.dc span{height:15px;display:flex;gap:2px;align-items:center;font-size:12px;line-height:15px;font-weight:600;color:var(--pen);white-space:nowrap}
+.dc i,.cf i{width:6px;height:6px;border-radius:50%;background:var(--pen);display:inline-block;vertical-align:middle}
+.dc[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--ink)}.dc.today{background:var(--pink);color:#fff}.dc.today span{color:#fff}.dc.today i{background:#fff}.dc.today[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.tip{padding:14px 0;border-top:1.5px solid var(--line)}
 .ex{border-top:1.5px solid var(--line);padding:14px 0}.ex h3{font-size:21px}.ex .top{margin:0}
 .bar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:6px 0}
 .bar i{display:block;height:16px;background:var(--pink);border-radius:2px}
@@ -57,7 +60,7 @@ label{display:block;margin:12px 0;font-weight:500}label>input,label>select{margi
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100% - 24px));max-height:88%;padding:20px;overflow:auto}dialog::backdrop{background:#1b0812b0}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--pink);z-index:2}
-nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:760px;margin:auto}nav button{border:0;border-radius:0;min-height:60px;padding:4px;color:var(--soft)}
+nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:760px;margin:auto}nav button{border:0;border-radius:0;min-height:60px;padding:4px;color:var(--soft)}
 nav button[aria-current=true]{background:var(--tint);color:var(--ink);font-weight:600}
 #toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:3}#toast button{border-color:currentColor}
 </style>
@@ -70,7 +73,7 @@ details{margin-top:8px}summary{min-height:44px;display:flex;align-items:center;f
 .lk a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.lk a b{color:var(--pen);font-weight:600}.lk small{display:block;color:var(--soft);font-size:14px}
 </style>
 <main class="wrap" id="v"></main>
-<nav aria-label="Pages"><div><button data-tab="today"></button><button data-tab="week"></button><button data-tab="prog"></button><button data-tab="exams"></button><button data-tab="time"></button></div></nav>
+<nav aria-label="Pages"><div><button data-tab="today"></button><button data-tab="prog"></button><button data-tab="exams"></button><button data-tab="time"></button></div></nav>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div><datalist id="subs"></datalist>
 <script>
 {
@@ -170,7 +173,7 @@ function links(e,open){const l=e.links||[];return `<details class="lk"${open?' o
 // ---------- views
 function head(){const t=today(),n=exams().filter(e=>e.date&&e.date>=t).sort((a,b)=>a.date<b.date?-1:1)[0];
   document.documentElement.lang=lang;$('ttl').textContent=L('আমার পড়ার রুটিন','My study routine');$('lang').textContent=L('English','বাংলা');
-  const N={today:L('আজ','Today'),week:L('সপ্তাহ','Week'),prog:L('উন্নতি','Progress'),exams:L('পরীক্ষা','Exams'),time:L('সময়','Times')};
+  const N={today:L('ক্যালেন্ডার','Calendar'),prog:L('উন্নতি','Progress'),exams:L('পরীক্ষা','Exams'),time:L('সময়','Times')};
   document.querySelectorAll('nav button').forEach(b=>{b.textContent=N[b.dataset.tab];b.setAttribute('aria-current',b.dataset.tab===tab)});
   $('subs').innerHTML=Object.keys(S).map(s=>`<option value="${esc(sn(s))}">`).join('');
   $('cd').innerHTML=n?(k=>`<b>${k?bn(k):L('আজ','Today')}</b><span>${k?L('দিন বাকি',k===1?'day left':'days left'):L('পরীক্ষা','is the exam')}<strong>${esc(nm(n))}</strong>${nice(n.date)}, ${dow(n.date)}</span>`)(diff(t,n.date)):`<span><strong>${exams().length?L('সামনে কোনো পরীক্ষার তারিখ দেওয়া নেই','No upcoming exam date set'):ready?L('প্রথম পরীক্ষাটা যোগ করো','Add your first exam'):L('লোড হচ্ছে…','Loading…')}</strong></span>`}
@@ -185,17 +188,31 @@ function mockList(){const G={};for(const m of mocks())(G[m.exam&&A.exams[m.exam]
   return Object.values(G).sort((a,b)=>a.at(-1).date<b.at(-1).date?1:-1).map(l=>{const best=Math.max(...l.map(pct));
    return `<div class="ex"><h3>${esc(mname(l.at(-1)))}</h3><p class="s">${L(`${bn(l.length)}টা টেস্ট, সেরা ${bn(best)}%`,`${l.length} test${l.length>1?'s':''}, best ${best}%`)}</p>`+l.map((m,i)=>{const c=i?Math.round((pct(m)-pct(l[i-1]))*10)/10:null;
     return `<button class="mk" data-a="mock" data-i="${esc(m.id)}"><span>${nice(m.date)}${m.date.slice(0,4)===today().slice(0,4)?'':' '+bn(m.date.slice(0,4))}</span><b>${bn(m.got)} / ${bn(m.total)}</b><i><i style="width:${Math.max(0,Math.min(100,pct(m)))}%"></i></i><span class="s">${bn(pct(m))}%${c===null?'':c===0?L(', আগের মতোই',', same as before'):c>0?L(`, আগের চেয়ে ${bn(c)} বেশি`,`, up ${c} points`):L(`, আগের চেয়ে ${bn(-c)} কম`,`, down ${-c} points`)}${m.note?'<br>'+esc(m.note):''}</span></button>`}).reverse().join('')+'</div>'}).join('')||`<div class="empty"><p>${L('মক টেস্ট দিয়ে নম্বরটা লিখে রাখো, পরেরটার সঙ্গে তুলনা দেখা যাবে।','Save the score of each mock test to compare it with the next.')}</p></div>`}
+// one slot of a day: past days keep the bubble, future days have no bubble or timer
+function row(i,d){const t=today(),now=new Date(),nw=now.getHours()*60+now.getMinutes(),a=mins(i.x.s),on=d===t&&nw>=a&&nw<a+len(i.x),at=`data-d="${d}" data-i="${esc(i.x.id)}"`;
+  return `<div class="row${on?' now':''}${i.done?' done':''}"><time>${from(i.x.s)}<span>${L(clock(i.x.e)+' পর্যন্ত','to '+clock(i.x.e))}</span></time><button class="t" data-a="slot" ${at}><b>${esc(sn(i.sub))}</b><span>${esc(tx(i))}</span><span class="s">${on?L('এখন চলছে','Now'):esc(exn(i.ex))}</span></button>${d>t?'<span></span>':`<button class="bub" aria-pressed="${i.done}" aria-label="${esc(sn(i.sub))} ${L('শেষ','done')}" data-a="done" ${at}>${i.done?'✓':''}</button>`}${d===t||i.done||i.o.run?timer(i,d):''}${i.done&&i.sub===MOCK?`<div class="tm"><button data-a="mock">${L('নম্বর লেখো','Add score')}</button></div>`:''}</div>`}
+let wide=true;try{wide=localStorage.getItem('routine-cal')!=='week'}catch{}
+function calendar(sel){const t=today(),at=V.at||sel,y=+at.slice(0,4),m=+at.slice(5,7)-1;
+  const first=wide?iso(new Date(y,m,1)):add(at,-dt(at).getDay()),n=wide?new Date(y,m+1,0).getDate():7,gap=wide?dt(first).getDay():0,ex=new Set(exams().map(e=>e.date));
+  const cell=d=>{const k=Object.values(A.days[d]?.items||{}).filter(o=>o.done).length,e=ex.has(d);
+    return `<button class="dc${d===t?' today':''}" data-a="pick" data-d="${d}" aria-pressed="${d===sel}"${d===t?' aria-current="date"':''} aria-label="${dow(d)}, ${nice(d)}${d===t?L(', আজ',', today'):''}${e?L(', পরীক্ষা',', exam'):''}${k?L(`, ${bn(k)}টা শেষ`,`, ${k} done`):''}"><b>${bn(+d.slice(8))}</b><span>${e?L('পরীক্ষা','Exam'):'<i></i>'.repeat(Math.min(k,5))}</span></button>`};
+  return `<div class="cal"><div class="cb"><button data-a="turn" data-n="-1" aria-label="${L('আগের','Previous')}">‹</button><h3>${two(MN[m])} ${bn(y)}</h3><button data-a="turn" data-n="1" aria-label="${L('পরের','Next')}">›</button></div><div class="cg">${D1.map(x=>`<span class="s">${two(x)}</span>`).join('')}${'<span></span>'.repeat(gap)}${Array.from({length:n},(_,i)=>cell(add(first,i))).join('')}</div><div class="cf"><span class="s"><i></i> ${L('শেষ হওয়া স্লট','finished slot')}</span>${sel!==t||at.slice(0,7)!==t.slice(0,7)?`<button data-a="now">${L('আজ','Today')}</button>`:''}<button data-a="wide">${wide?L('শুধু সপ্তাহ','Week only'):L('পুরো মাস','Whole month')}</button></div></div>`}
 const V={
-today(){const t=today(),p=plan(t)[t],now=new Date(),nw=now.getHours()*60+now.getMinutes(),dn=p.items.filter(i=>i.done).length;
-  const h=`<div class="top"><div><h2>${dow(t)}, ${nice(t)}</h2>${p.items.length?`<p class="s">${of(p.items.length,dn)}</p>`:''}</div>${newBtn()}</div>`;
-  if(p.ex.length)return h+`<div class="empty"><h3>${L('আজ','Today:')} ${esc(p.ex.map(nm).join(', '))}</h3><p>${L('আজ নতুন কিছু পড়ার দরকার নেই। অ্যাডমিট কার্ড, ফটো আইডি আর কলম সঙ্গে নাও, হাতে সময় রেখে বেরোও।','Nothing new to study today. Take your admit card, photo ID and pens, and leave early.')}</p></div>`;
-  if(!exams().length)return h+`<div class="empty"><h3>${L('কোন পরীক্ষা দিচ্ছ?','Which exam are you taking?')}</h3><p>${L('পরীক্ষার নাম, তারিখ আর বিষয় দিলেই প্রতিদিনের রুটিন তৈরি হয়ে যাবে।','Give its name, date and subjects, and your daily routine is made for you.')}</p></div>`;
-  const nx=exams().filter(e=>e.date>=t&&e.links?.length).sort((a,b)=>a.date<b.date?-1:1)[0];
-  const row=(i,t,old)=>{const a=mins(i.x.s),on=!old&&nw>=a&&nw<a+len(i.x);return `<div class="row${on?' now':''}${i.done?' done':''}"><time>${from(i.x.s)}<span>${L(clock(i.x.e)+' পর্যন্ত','to '+clock(i.x.e))}</span></time><button class="t" data-a="slot" data-d="${t}" data-i="${esc(i.x.id)}"><b>${esc(sn(i.sub))}</b><span>${esc(tx(i))}</span><span class="s">${on?L('এখন চলছে','Now'):esc(exn(i.ex))}</span></button><button class="bub" aria-pressed="${i.done}" aria-label="${esc(sn(i.sub))} ${L('শেষ','done')}" data-a="done" data-d="${t}" data-i="${esc(i.x.id)}">${i.done?'✓':''}</button>${timer(i,t)}${i.done&&i.sub===MOCK?`<div class="tm"><button data-a="mock">${L('নম্বর লেখো','Add score')}</button></div>`:''}</div>`};
-  const late=running().filter(r=>r.d!==t).map(r=>[plan(r.d)[r.d].items.find(i=>i.x.id===r.i),r.d]).filter(r=>r[0]); // started before midnight
-  return h+late.map(([i,d])=>row(i,d,1)).join('')+(p.items.map(i=>row(i,t)).join('')||`<div class="empty"><p>${L('আজ কোনো পড়ার সময় রাখা নেই। "সময়" পাতায় গিয়ে যোগ করো।','No study time set for today. Add one under Times.')}</p></div>`)+`<p class="s" style="padding:14px 0;border-top:1.5px solid var(--line)">${L('টাইমার শেষ হলে গোল ঘরটা নিজেই ভরাট হয়, চাইলে নিজেও করতে পারো। বিষয় বা টার্গেট বদলাতে লেখার উপর চাপ দাও।','The bubble fills itself when the timer ends, or fill it yourself. Tap the text to change the subject or target.')}</p>`+(nx?`<h3>${esc(nm(nx))}</h3>`+links(nx,true):'')},
-week(){const t=today(),off=V.off||0,p=plan(add(t,off*7)),all=Object.values(p).flatMap(x=>x.items),T=L('এই সপ্তাহ','This week'),N=L('পরের সপ্তাহ','Next week');
-  return `<div class="top"><div><h2>${off?N:T}</h2><p class="s">${of(all.length,all.filter(i=>i.done).length)}</p></div><button data-a="off">${off?T:N}</button></div>`+Object.entries(p).map(([d,x])=>`<div class="day"><h3>${dow(d)}, ${nice(d)}${d===t?L(' (আজ)',' (today)'):''}</h3>${x.ex.length?`<b>${L('পরীক্ষা','Exam')}: ${esc(x.ex.map(nm).join(', '))}</b>`:x.items.map(i=>`<div><i class="${i.done?'f':''}"></i><span class="s">${clock(i.x.s)}${L('',ampm(i.x.s))}</span><span>${esc(sn(i.sub))}</span></div>`).join('')||`<span class="s">${L('ফাঁকা','Free')}</span>`}</div>`).join('')},
+today(){const t=today(),sel=V.sel||t,h=calendar(sel);
+  if(!exams().length&&sel===t)return h+`<div class="empty"><h3>${L('কোন পরীক্ষা দিচ্ছ?','Which exam are you taking?')}</h3><p>${L('পরীক্ষার নাম, তারিখ আর বিষয় দিলেই প্রতিদিনের রুটিন তৈরি হয়ে যাবে।','Give its name, date and subjects, and your daily routine is made for you.')}</p>${newBtn()}</div>`;
+  const p=plan(sel)[sel],past=sel<t,saved=A.days[sel]?.items||{},first=Object.keys(A.days).sort()[0],none=past&&!(first<=sel);
+  const items=none?[]:p.items,dn=items.filter(i=>i.done).length;
+  const gone=past?Object.entries(saved).filter(([id,o])=>o.sub&&(o.done||o.sec)&&!items.some(i=>i.x.id===id)):[]; // studied in a slot that has since been removed
+  const late=sel===t?running().filter(r=>r.d!==t).map(r=>[plan(r.d)[r.d].items.find(i=>i.x.id===r.i),r.d]).filter(r=>r[0]):[]; // started before midnight
+  const nx=sel===t&&exams().filter(e=>e.date>=t&&e.links?.length).sort((a,b)=>a.date<b.date?-1:1)[0];
+  const msg=none?L('এই দিনের কোনো হিসেব রাখা নেই।','Nothing was recorded for this day.'):p.ex.length||gone.length?'':L('এই দিনে কোনো পড়ার সময় রাখা নেই। "সময়" পাতায় গিয়ে যোগ করো।','No study time set for this day. Add one under Times.');
+  const tip=sel===t?L('টাইমার শেষ হলে গোল ঘরটা নিজেই ভরাট হয়, চাইলে নিজেও করতে পারো। বিষয় বা টার্গেট বদলাতে লেখার উপর চাপ দাও।','The bubble fills itself when the timer ends, or fill it yourself. Tap the text to change the subject or target.')
+    :past?L('ভরাট করতে ভুলে গেলে এখনো করতে পারো। যেগুলো ফাঁকা, সেগুলোর বিষয় এখনকার হিসেব থেকে দেখানো।','You can still fill a bubble you forgot. Subjects of empty ones come from the current plan.'):L('পরীক্ষা বা সময় বদলালে এই দিনের রুটিনও বদলাতে পারে।','This may change if you change your exams or times.');
+  return h+`<div class="top"><div><h2>${dow(sel)}, ${nice(sel)}</h2><p class="s">${[sel===t?L('আজ','Today'):past?L(`${bn(diff(sel,t))} দিন আগে`,`${diff(sel,t)} day${diff(sel,t)>1?'s':''} ago`):L(`${bn(diff(t,sel))} দিন পরে`,`in ${diff(t,sel)} day${diff(t,sel)>1?'s':''}`),items.length&&sel<=t?of(items.length,dn):''].filter(Boolean).join(L(', ',', '))}</p></div></div>`
+  +(p.ex.length?`<div class="empty"><h3>${L('পরীক্ষা','Exam')}: ${esc(p.ex.map(nm).join(', '))}</h3>${past?'':`<p>${L('এই দিন নতুন কিছু পড়ার দরকার নেই। অ্যাডমিট কার্ড, ফটো আইডি আর কলম সঙ্গে নাও, হাতে সময় রেখে বেরোও।','Nothing new to study on this day. Take your admit card, photo ID and pens, and leave early.')}</p>`}</div>`:'')
+  +late.map(([i,d])=>row(i,d)).join('')+items.map(i=>row(i,sel)).join('')
+  +gone.map(([id,o])=>`<div class="row${o.done?' done':''}"><span></span><div class="t"><b>${esc(sn(o.sub))}</b><span>${esc(L(o.txt,o.te||o.txt))}</span><span class="s">${dur(studied(id,o))}</span></div><span>${o.done?'✓':''}</span></div>`).join('')
+  +(items.length?`<p class="s tip">${tip}</p>`:msg?`<div class="empty"><p>${msg}</p></div>`:'')+(nx?`<h3>${esc(nm(nx))}</h3>`+links(nx,true):'')},
 prog(){const t=today(),{n,best}=streak(),cur=monday(),back=V.back||0,mon=add(cur,-7*back),h=hours(mon),prev=hours(add(mon,-7)).sum,mx=h.list[0]?.[1];
   return `<div class="run"><b>${bn(n)}</b><span><strong>${L('দিন টানা পড়ছ',n===1?'day in a row':'days in a row')}</strong><span class="s">${n&&!didDay(t)?L('আজ একটা স্লট শেষ করলে আরও এক দিন বাড়বে।','Finish one slot today to add a day.'):!n?L('একটা স্লট শেষ করলেই গোনা শুরু।','Finish one slot to start counting.'):''} ${best>n?L(`সবচেয়ে বেশি ছিল ${bn(best)} দিন।`,`Your best is ${best}.`):''}</span></span></div>
   <div class="wk">${[0,1,2,3,4,5,6].map(i=>{const d=add(mon,i),f=didDay(d);return `<i role="img" class="${f?'f':d>t?'later':''}${d===t?' t':''}" aria-label="${dow(d)}: ${f?L('পড়েছ','studied'):d>t?L('বাকি','to come'):L('পড়া হয়নি','not studied')}">${two(D1[dt(d).getDay()])}</i>`}).join('')}</div>
@@ -311,11 +328,14 @@ const act={
  done(b){if(!can())return;const{d,i}=b.dataset,o=item(d,i),p=pin(d,i),t=held(timeOf(o)),part=t.sec&&t.sec<(o.min||60)*60;
   setItem(d,i,!o.done?{...p,...t,done:true}:part?{...p,...t,done:false}:p.own?{...p,done:false}:null)},
  back(){V.back=V.back?0:1;draw()},
- off(){V.off=V.off?0:1;draw()},
+ pick(b){V.sel=b.dataset.d;V.at=null;draw();$('v').querySelector('.dc[aria-pressed=true]')?.focus({preventScroll:true})},
+ turn(b){const n=+b.dataset.n,a=V.at||V.sel||today(),d=dt(a);V.at=wide?iso(new Date(d.getFullYear(),d.getMonth()+n,1)):add(a,7*n);draw();$('v').querySelector(`[data-a=turn][data-n="${n}"]`)?.focus({preventScroll:true})},
+ now(){V.sel=V.at=null;draw()},
+ wide(){wide=!wide;V.at=null;try{localStorage.setItem('routine-cal',wide?'month':'week')}catch{}draw()},
  day(b){if(!can())return;const id=b.closest('.slot').dataset.i,n=+b.dataset.n;setSlots(slots().map(x=>x.id===id?{...x,d:x.d.includes(n)?x.d.filter(y=>y!==n):[...x.d,n]}:x));draw()},
  rm(b){if(!can())return;const o=slots(),id=b.closest('.slot').dataset.i;for(const r of running())if(r.i===id)put(r.d,r.i,held(r.o));setSlots(o.filter(x=>x.id!==id));draw();toast(L('সময়টা মুছে গেছে।','Time removed.'),()=>{setSlots(o);draw()})},
  addslot(){if(!can())return;setSlots([...slots(),{id:'t'+Date.now().toString(36),s:'16:00',e:'17:00',k:'study',d:all7}]);draw()}};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lang'){lang=lang==='en'?'bn':'en';try{localStorage.setItem('routine-lang',lang)}catch{}note('');draw()}else if(b.dataset.tab){tab=b.dataset.tab;draw();scrollTo(0,0)}else act[b.dataset.a]?.(b)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lang'){lang=lang==='en'?'bn':'en';try{localStorage.setItem('routine-lang',lang)}catch{}note('');draw()}else if(b.dataset.tab){V.sel=V.at=null;tab=b.dataset.tab;draw();scrollTo(0,0)}else act[b.dataset.a]?.(b)});
 $('v').addEventListener('change',e=>{const x=e.target,b=x.closest('.slot');if(!b||!x.value||!can())return;setSlots(slots().map(y=>y.id===b.dataset.i?{...y,[x.dataset.f]:x.value}:y))});
 let last=today();setInterval(()=>{if(tab==='today'&&!form||today()!==last){last=today();draw()}},60000);
 setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
